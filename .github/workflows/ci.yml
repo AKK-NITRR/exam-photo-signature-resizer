@@ -1,0 +1,83 @@
+name: CI / CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy to AWS after tests pass
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Lint
+        run: ruff check backend scripts
+      - name: Unit tests
+        run: pytest -q
+      - name: Validate exam specs
+        run: python scripts/seed_exam_specs.py --dry-run
+
+  template:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/setup-sam@v2
+        with:
+          use-installer: true
+      - name: Lint SAM template (offline, no AWS credentials)
+        run: sam validate --lint --region ap-southeast-2
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run build
+
+  # Manual, opt-in deploy. Uses GitHub OIDC → IAM role; no long-lived AWS keys in GitHub.
+  # Setup: create the role (README › CI deploys) and add repo variable AWS_DEPLOY_ROLE_ARN.
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy
+    needs: [test, template, frontend]
+    runs-on: ubuntu-24.04-arm        # native arm64 to build the Graviton container image
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: aws-actions/setup-sam@v2
+        with:
+          use-installer: true
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-southeast-2
+      - run: pip install -r requirements-dev.txt
+      - run: ./deploy.sh --yes
