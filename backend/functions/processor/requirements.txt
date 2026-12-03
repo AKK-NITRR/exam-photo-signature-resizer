@@ -1,0 +1,2 @@
+# boto3 is provided by the Lambda base image.
+pillow==11.0.0

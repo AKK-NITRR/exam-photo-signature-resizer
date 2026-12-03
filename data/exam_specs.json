@@ -1,0 +1,61 @@
+{
+  "_notice": "ALL NUMBERS BELOW ARE PLACEHOLDERS, NOT OFFICIAL FIGURES. Rules change between notifications. Check every value against the latest official notification for the exam, then set \"verified\": true.",
+  "exams": [
+    {
+      "examId": "SSC_CGL",
+      "name": "SSC CGL (Staff Selection Commission)",
+      "verified": false,
+      "verifyAt": "Latest SSC CGL notification on the official SSC website",
+      "photo": {
+        "width": 200, "height": 230, "minKb": 20, "maxKb": 50, "format": "JPEG",
+        "background": [255, 255, 255], "faceHeightRatio": 0.5, "faceCenterY": 0.47
+      },
+      "signature": {
+        "width": 140, "height": 60, "minKb": 10, "maxKb": 20, "format": "JPEG",
+        "background": [255, 255, 255]
+      }
+    },
+    {
+      "examId": "UPSC_CSE",
+      "name": "UPSC Civil Services (Prelims)",
+      "verified": false,
+      "verifyAt": "Latest UPSC CSE notification / UPSC online application portal instructions",
+      "photo": {
+        "width": 350, "height": 350, "minKb": 20, "maxKb": 300, "format": "JPEG",
+        "background": [255, 255, 255], "faceHeightRatio": 0.5, "faceCenterY": 0.47
+      },
+      "signature": {
+        "width": 350, "height": 350, "minKb": 20, "maxKb": 300, "format": "JPEG",
+        "background": [255, 255, 255]
+      }
+    },
+    {
+      "examId": "IBPS_PO",
+      "name": "IBPS PO (Institute of Banking Personnel Selection)",
+      "verified": false,
+      "verifyAt": "Latest IBPS PO notification, 'Guidelines for scanning and upload of documents'",
+      "photo": {
+        "width": 200, "height": 230, "minKb": 20, "maxKb": 50, "format": "JPEG",
+        "background": [255, 255, 255], "faceHeightRatio": 0.5, "faceCenterY": 0.47
+      },
+      "signature": {
+        "width": 140, "height": 60, "minKb": 10, "maxKb": 20, "format": "JPEG",
+        "background": [255, 255, 255]
+      }
+    },
+    {
+      "examId": "STATE_PSC_SAMPLE",
+      "name": "State PSC (sample — copy and edit for your state)",
+      "verified": false,
+      "verifyAt": "Your state Public Service Commission's notification",
+      "photo": {
+        "width": 200, "height": 250, "minKb": 20, "maxKb": 100, "format": "JPEG",
+        "background": [255, 255, 255], "faceHeightRatio": 0.5, "faceCenterY": 0.47
+      },
+      "signature": {
+        "width": 200, "height": 80, "minKb": 10, "maxKb": 50, "format": "JPEG",
+        "background": [255, 255, 255]
+      }
+    }
+  ]
+}

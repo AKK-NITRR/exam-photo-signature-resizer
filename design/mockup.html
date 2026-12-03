@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Exam Resizer – design mockup v2</title>
+<style>
+  :root {
+    --bg: #faf7f2;          /* off-white */
+    --paper: #ffffff;
+    --ink: #1f2a24;
+    --muted: #66706a;
+    --line: #e9e3d8;
+    --primary: #1e6b52;     /* deep green */
+    --accent: #e08a2c;      /* marigold */
+    --accent-soft: #fbead6;
+    --ok: #1e7b45;
+    --warn-bg: #fff4e0;
+    --warn: #8a5a00;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5;
+    /* one quiet texture: a very faint dot grid */
+    background-image: radial-gradient(#ebe5da 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 32px 20px 40px; }
+
+  .top { display: flex; align-items: center; gap: 10px; font-weight: 700; margin-bottom: 40px; }
+  .logo { width: 32px; height: 32px; border-radius: 9px; background: var(--primary); display: grid; place-items: center; }
+
+  .hero { text-align: center; margin-bottom: 28px; }
+  h1 { font-size: 2.1rem; line-height: 1.2; margin: 0 0 10px; letter-spacing: -0.02em; }
+  h1 span { color: var(--primary); }
+  .lead { color: var(--muted); margin: 0 auto 14px; max-width: 52ch; }
+  .chips { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+  .chip { background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: .85rem; color: var(--muted); }
+
+  .tool { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 22px; box-shadow: 0 4px 18px rgba(60,40,10,.04); }
+  .panel h3 { margin: 0 0 14px; font-size: 1rem; }
+  label { display: block; font-weight: 600; font-size: .88rem; margin-bottom: 6px; }
+  select { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font: inherit; margin-bottom: 14px; }
+  .toggle { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 4px; margin-bottom: 14px; }
+  .toggle span { text-align: center; padding: 8px; border-radius: 8px; font-weight: 600; font-size: .9rem; color: var(--muted); }
+  .toggle .on { background: var(--paper); color: var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .rules { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .rule { background: var(--accent-soft); color: #7a4a10; border-radius: 6px; padding: 3px 9px; font-size: .8rem; font-weight: 600; }
+  .rule.warn { background: #fff; border: 1px dashed var(--accent); }
+  .drop { border: 2px dashed #d6cdbd; border-radius: 14px; padding: 26px; text-align: center; color: var(--muted); margin-bottom: 14px; background: #fdfbf8; }
+  .drop b { color: var(--ink); }
+  .btn { display: block; width: 100%; border: 0; border-radius: 10px; padding: 13px; font: inherit; font-weight: 700; background: var(--primary); color: #fff; }
+  .btn.alt { background: var(--accent); margin-top: 12px; }
+
+  .result { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: start; }
+  .shot { width: 112px; height: 129px; border-radius: 6px; border: 1px solid var(--line); background: #eef3f0; display: grid; place-items: end center; overflow: hidden; }
+  .checks { list-style: none; margin: 0; padding: 0; font-size: .92rem; }
+  .checks li { padding: 4px 0; }
+  .checks li::before { content: "✓"; color: #fff; background: var(--ok); border-radius: 50%; width: 18px; height: 18px; display: inline-grid; place-items: center; font-size: .7rem; margin-right: 8px; }
+  .warnbox { margin-top: 14px; background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 10px 12px; font-size: .86rem; }
+
+  .about { margin-top: 28px; display: flex; gap: 16px; align-items: center; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; }
+  .avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--primary); display: grid; place-items: center; font-weight: 700; color: #fff; flex: none; }
+  .about p { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
+  .ph { background: #fff3c4; border-radius: 4px; padding: 0 4px; }
+  .about .links { margin-left: auto; display: flex; gap: 8px; }
+  .about .links a { color: var(--primary); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; text-decoration: none; font-size: .85rem; font-weight: 600; }
+  .note { margin-top: 16px; font-size: .82rem; color: var(--muted); text-align: center; }
+  .label-mock { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 5; background: #1f2a24; color: #fff; font-size: .75rem; padding: 4px 12px; border-radius: 99px; }
+
+  @media (max-width: 760px) {
+    .wrap { padding: 48px 16px 32px; }
+    .tool { grid-template-columns: 1fr; }
+    h1 { font-size: 1.7rem; }
+    .about { flex-wrap: wrap; }
+    .about .links { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="label-mock">DESIGN MOCKUP v2 — not live</div>
+<div class="wrap">
+  <div class="top">
+    <div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 18c1-3 9-3 10 0"/></svg></div>
+    Exam Resizer
+  </div>
+
+  <section class="hero">
+    <h1>Exam-ready photo &amp; signature in <span>seconds</span></h1>
+    <p class="lead">Pick your exam, upload, and download a file with the exact pixels, KB size and format — with face-aware cropping.</p>
+    <div class="chips"><span class="chip">SSC · UPSC · IBPS · State PSC</span><span class="chip">🔒 Deleted in 24 h</span><span class="chip">Free</span></div>
+  </section>
+
+  <section class="tool">
+    <div class="panel">
+      <h3>Your document</h3>
+      <label>Exam</label>
+      <select><option>IBPS PO (Institute of Banking Personnel Selection)</option></select>
+      <div class="toggle"><span class="on">Photo</span><span>Signature</span></div>
+      <div class="rules"><span class="rule">200×230 px</span><span class="rule">20–50 KB</span><span class="rule">JPEG</span><span class="rule warn">Unverified placeholder</span></div>
+      <div class="drop">📷 <b>Drag &amp; drop your photo</b> or click to browse<br/><small>JPEG or PNG, up to 10 MB</small></div>
+      <button class="btn">Resize photo</button>
+    </div>
+
+    <div class="panel">
+      <h3>Result</h3>
+      <div class="result">
+        <div class="shot"><svg width="78" height="92" viewBox="0 0 90 100"><circle cx="45" cy="40" r="22" fill="#e0ac8c"/><path d="M8 100c4-28 70-28 74 0" fill="#1e6b52"/></svg></div>
+        <ul class="checks">
+          <li>200 × 230 px</li>
+          <li>34.2 KB (allowed 20–50)</li>
+          <li>JPEG, face centred</li>
+        </ul>
+      </div>
+      <div class="warnbox">⚠️ Exam rules are placeholders — check the official notification before uploading.</div>
+      <button class="btn alt">⬇ Download</button>
+    </div>
+  </section>
+
+  <section class="about">
+    <div class="avatar">YN</div>
+    <div>
+      <b>Built by <span class="ph">Your Name</span></b>
+      <p><span class="ph">Your one-line description</span></p>
+    </div>
+    <div class="links"><a href="#">GitHub</a><a href="#">LinkedIn</a></div>
+  </section>
+
+  <p class="note">Always verify size, dimensions and format against the official exam notification.</p>
+</div>
+</body>
+</html>

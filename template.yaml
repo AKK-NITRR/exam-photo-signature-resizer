@@ -1,0 +1,392 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Exam Photo & Signature Resizer — serverless pipeline that produces exam-compliant
+  photos (face-aware crop via Rekognition) and signatures. All user files expire in 1 day.
+
+Parameters:
+  LocalDevOrigin:
+    Type: String
+    Default: http://localhost:5173
+    Description: Extra CORS origin for running the Vite dev server against this API.
+  MaxUploadBytes:
+    Type: Number
+    Default: 10485760
+    Description: Largest upload accepted by the pre-signed POST (bytes).
+  LogRetentionDays:
+    Type: Number
+    Default: 7
+    AllowedValues: [1, 3, 5, 7, 14, 30]
+
+Globals:
+  Function:
+    Architectures: [arm64]          # Graviton: ~20% cheaper per GB-second
+    Tracing: Active                 # X-Ray (100k traces/month free)
+    Environment:
+      Variables:
+        JOBS_TABLE: !Ref JobsTable
+        EXAM_SPECS_TABLE: !Ref ExamSpecsTable
+        MAX_UPLOAD_BYTES: !Ref MaxUploadBytes
+        LOG_LEVEL: INFO
+
+Resources:
+  # ------------------------------------------------------------------ storage
+  InputBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      # Explicit name so IAM policies can reference it without a circular dependency
+      # (bucket → notification → function → role → bucket).
+      BucketName: !Sub "${AWS::StackName}-input-${AWS::AccountId}-${AWS::Region}"
+      PublicAccessBlockConfiguration: &private
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption: &sse
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      OwnershipControls: &owner
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+      LifecycleConfiguration: &expire1day
+        Rules:
+          - Id: DeleteAfterOneDay
+            Status: Enabled
+            ExpirationInDays: 1
+            AbortIncompleteMultipartUpload: { DaysAfterInitiation: 1 }
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods: [POST]
+            AllowedOrigins:
+              - !Sub "https://${FrontendDistribution.DomainName}"
+              - !Ref LocalDevOrigin
+            AllowedHeaders: ["*"]
+            MaxAge: 3000
+
+  OutputBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "${AWS::StackName}-output-${AWS::AccountId}-${AWS::Region}"
+      PublicAccessBlockConfiguration: *private
+      BucketEncryption: *sse
+      OwnershipControls: *owner
+      LifecycleConfiguration: *expire1day
+
+  FrontendBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration: *private
+      BucketEncryption: *sse
+      OwnershipControls: *owner
+
+  # Deny plain-HTTP access on every bucket.
+  InputBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref InputBucket
+      PolicyDocument:
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource: [!GetAtt InputBucket.Arn, !Sub "${InputBucket.Arn}/*"]
+            Condition: { Bool: { aws:SecureTransport: false } }
+
+  OutputBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref OutputBucket
+      PolicyDocument:
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource: [!GetAtt OutputBucket.Arn, !Sub "${OutputBucket.Arn}/*"]
+            Condition: { Bool: { aws:SecureTransport: false } }
+
+  FrontendBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref FrontendBucket
+      PolicyDocument:
+        Statement:
+          - Sid: AllowCloudFrontRead
+            Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub "${FrontendBucket.Arn}/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${FrontendDistribution}"
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource: [!GetAtt FrontendBucket.Arn, !Sub "${FrontendBucket.Arn}/*"]
+            Condition: { Bool: { aws:SecureTransport: false } }
+
+  # Provisioned 2/2 per table keeps both inside the always-free 25 RCU / 25 WCU.
+  ExamSpecsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${AWS::StackName}-ExamSpecs"
+      AttributeDefinitions: [{ AttributeName: examId, AttributeType: S }]
+      KeySchema: [{ AttributeName: examId, KeyType: HASH }]
+      ProvisionedThroughput: { ReadCapacityUnits: 2, WriteCapacityUnits: 2 }
+      SSESpecification: { SSEEnabled: true }
+
+  JobsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${AWS::StackName}-Jobs"
+      AttributeDefinitions: [{ AttributeName: jobId, AttributeType: S }]
+      KeySchema: [{ AttributeName: jobId, KeyType: HASH }]
+      ProvisionedThroughput: { ReadCapacityUnits: 2, WriteCapacityUnits: 2 }
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+      SSESpecification: { SSEEnabled: true }
+
+  # ------------------------------------------------------------------ API
+  ApiAccessLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: !Ref LogRetentionDays
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+          - !Sub "https://${FrontendDistribution.DomainName}"
+          - !Ref LocalDevOrigin
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [content-type]
+        MaxAge: 600
+      DefaultRouteSettings:            # caps abuse (and therefore cost)
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+      AccessLogSettings:
+        DestinationArn: !GetAtt ApiAccessLogs.Arn
+        Format: '{"requestId":"$context.requestId","ip":"$context.identity.sourceIp","route":"$context.routeKey","status":"$context.status","latencyMs":"$context.responseLatency"}'
+
+  UploadUrlFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Creates a job and returns a size-limited pre-signed S3 POST
+      CodeUri: backend/functions/api/
+      Handler: upload_url.handler
+      Runtime: python3.13
+      MemorySize: 256
+      Timeout: 10
+      Environment:
+        Variables:
+          INPUT_BUCKET: !Ref InputBucket
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource: !GetAtt JobsTable.Arn
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt ExamSpecsTable.Arn
+            - Effect: Allow           # needed to sign the POST policy
+              Action: s3:PutObject
+              Resource: !Sub "${InputBucket.Arn}/uploads/*"
+      Events:
+        Api:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /upload-url }
+
+  StatusFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Returns job status, warnings and signed preview/download URLs
+      CodeUri: backend/functions/api/
+      Handler: status.handler
+      Runtime: python3.13
+      MemorySize: 256
+      Timeout: 10
+      Environment:
+        Variables:
+          OUTPUT_BUCKET: !Ref OutputBucket
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt JobsTable.Arn
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub "${OutputBucket.Arn}/results/*"
+      Events:
+        Api:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/status/{jobId}" }
+
+  ExamsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Lists exams for the frontend dropdown
+      CodeUri: backend/functions/api/
+      Handler: exams.handler
+      Runtime: python3.13
+      MemorySize: 256
+      Timeout: 10
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:Scan
+              Resource: !GetAtt ExamSpecsTable.Arn
+      Events:
+        Api:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Method: GET, Path: /exams }
+
+  # ------------------------------------------------------------------ processor
+  ProcessorDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 86400   # failed events hold no image data, 1 day is plenty
+      SqsManagedSseEnabled: true
+
+  ProcessorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: EXIF fix, Rekognition face checks, face-aware crop, KB-targeted JPEG
+      PackageType: Image
+      MemorySize: 1024
+      Timeout: 30
+      Environment:
+        Variables:
+          OUTPUT_BUCKET: !Ref OutputBucket
+      DeadLetterQueue: { Type: SQS, TargetArn: !GetAtt ProcessorDLQ.Arn }
+      EventInvokeConfig: { MaximumRetryAttempts: 1 }
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [s3:GetObject, s3:DeleteObject]
+              Resource: !Sub "arn:aws:s3:::${AWS::StackName}-input-${AWS::AccountId}-${AWS::Region}/uploads/*"
+            - Effect: Allow
+              Action: s3:PutObject
+              Resource: !Sub "${OutputBucket.Arn}/results/*"
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+              Resource: !GetAtt JobsTable.Arn
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt ExamSpecsTable.Arn
+            - Effect: Allow           # DetectFaces has no resource-level permissions
+              Action: rekognition:DetectFaces
+              Resource: "*"
+      Events:
+        Upload:
+          Type: S3
+          Properties:
+            Bucket: !Ref InputBucket
+            Events: s3:ObjectCreated:*
+            Filter:
+              S3Key:
+                Rules: [{ Name: prefix, Value: uploads/ }]
+    Metadata:
+      Dockerfile: functions/processor/Dockerfile
+      DockerContext: ./backend
+      DockerTag: python3.13-v1
+
+  # ------------------------------------------------------------------ logs & alarms
+  UploadUrlLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${UploadUrlFunction}"
+      RetentionInDays: !Ref LogRetentionDays
+  StatusLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${StatusFunction}"
+      RetentionInDays: !Ref LogRetentionDays
+  ExamsLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${ExamsFunction}"
+      RetentionInDays: !Ref LogRetentionDays
+  ProcessorLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${ProcessorFunction}"
+      RetentionInDays: !Ref LogRetentionDays
+
+  ProcessorErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Processor Lambda threw unhandled errors
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{ Name: FunctionName, Value: !Ref ProcessorFunction }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  DLQNotEmptyAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Upload events failed processing and landed in the DLQ
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{ Name: QueueName, Value: !GetAtt ProcessorDLQ.QueueName }]
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  # ------------------------------------------------------------------ CDN
+  FrontendOAC:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "${AWS::StackName}-frontend-oac"
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  FrontendDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: Exam Photo & Signature Resizer frontend
+        DefaultRootObject: index.html
+        HttpVersion: http2and3
+        PriceClass: PriceClass_200      # includes India edge locations (CloudFront is global)
+        Origins:
+          - Id: frontend
+            DomainName: !GetAtt FrontendBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt FrontendOAC.Id
+            S3OriginConfig: { OriginAccessIdentity: "" }
+        DefaultCacheBehavior:
+          TargetOriginId: frontend
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6          # Managed-CachingOptimized
+          ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03 # Managed-SecurityHeadersPolicy
+        CustomErrorResponses:          # single-page app: serve index.html for unknown paths
+          - { ErrorCode: 403, ResponseCode: 200, ResponsePagePath: /index.html }
+          - { ErrorCode: 404, ResponseCode: 200, ResponsePagePath: /index.html }
+
+Outputs:
+  ApiUrl:
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  WebsiteUrl:
+    Value: !Sub "https://${FrontendDistribution.DomainName}"
+  FrontendBucketName:
+    Value: !Ref FrontendBucket
+  DistributionId:
+    Value: !Ref FrontendDistribution
+  ExamSpecsTableName:
+    Value: !Ref ExamSpecsTable
+  JobsTableName:
+    Value: !Ref JobsTable
+  ProcessorDLQUrl:
+    Value: !Ref ProcessorDLQ

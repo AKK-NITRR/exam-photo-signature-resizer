@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Exam Resizer – mockup v3 (application form)</title>
+<style>
+  :root {
+    --desk: #efe9df;        /* table the paper sits on */
+    --paper: #fbf8f2;       /* off-white sheet */
+    --ink: #1f2a24;
+    --muted: #6b726c;
+    --rule: #d9d0c1;
+    --green: #1e6b52;       /* ink colour + main button */
+    --marigold: #d97a1e;    /* stamp + download */
+    --red-line: #c9583f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--desk); color: var(--ink);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5;
+  }
+  .mono { font-family: "Courier New", ui-monospace, Menlo, monospace; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 44px 18px 40px; }
+
+  /* the sheet */
+  .sheet {
+    background: var(--paper); border-radius: 4px; position: relative;
+    box-shadow: 0 1px 0 #e3dbcd, 0 18px 40px rgba(70, 50, 20, .12);
+    padding: 34px 40px 30px;
+  }
+  /* punched holes on the left edge — the one decorative touch */
+  .sheet::before {
+    content: ""; position: absolute; left: 14px; top: 90px; width: 10px; height: 10px; border-radius: 50%;
+    background: var(--desk); box-shadow: 0 140px 0 var(--desk), 0 280px 0 var(--desk);
+  }
+
+  .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid var(--ink); padding-bottom: 12px; }
+  .title small { display: block; font-size: .72rem; letter-spacing: .14em; color: var(--muted); text-transform: uppercase; }
+  .title h1 { margin: 2px 0 0; font-size: 1.55rem; letter-spacing: -0.01em; }
+  .formno { text-align: right; font-size: .78rem; color: var(--muted); }
+  .formno b { display: block; color: var(--ink); font-size: .9rem; }
+  .sub { margin: 10px 0 24px; color: var(--muted); font-size: .92rem; }
+
+  .grid { display: grid; grid-template-columns: 1fr 220px; gap: 36px; }
+
+  /* numbered form rows */
+  .row { margin-bottom: 20px; }
+  .row .lbl { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .row .lbl b { color: var(--green); margin-right: 6px; }
+  .line { border: 0; border-bottom: 1.5px solid var(--rule); background: transparent; width: 100%; padding: 6px 2px; font: inherit; color: var(--ink); }
+  select.line { appearance: none; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%231f2a24' fill='none' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 4px center; }
+  .boxes { display: flex; gap: 22px; padding-top: 4px; }
+  .box { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .box i { width: 18px; height: 18px; border: 1.5px solid var(--ink); display: grid; place-items: center; font-style: normal; font-size: .8rem; color: var(--green); }
+  .rules { font-size: .85rem; color: var(--muted); padding-top: 4px; }
+  .rules span { color: var(--ink); font-weight: 600; }
+  .file { display: flex; align-items: center; gap: 12px; border: 1.5px dashed var(--rule); padding: 12px 14px; border-radius: 3px; color: var(--muted); font-size: .9rem; }
+  .file b { color: var(--ink); }
+  .btns { display: flex; gap: 10px; margin-top: 6px; }
+  .btn { border: 0; border-radius: 4px; padding: 12px 20px; font: inherit; font-weight: 700; background: var(--green); color: #fff; letter-spacing: .02em; }
+  .btn.ghost { background: transparent; color: var(--green); border: 1.5px solid var(--green); }
+
+  /* right column: photo + signature boxes */
+  .affix { position: relative; }
+  .photo {
+    width: 180px; height: 207px; margin-left: auto; position: relative; background: #f1ede5;
+    display: grid; place-items: end center; overflow: hidden; border: 1px solid var(--rule);
+  }
+  /* crop marks at the corners */
+  .photo::before, .photo::after, .sig::before, .sig::after { content: ""; position: absolute; width: 14px; height: 14px; border-color: var(--ink); border-style: solid; }
+  .photo::before { top: -8px; left: -8px; border-width: 1.5px 0 0 1.5px; }
+  .photo::after { bottom: -8px; right: -8px; border-width: 0 1.5px 1.5px 0; }
+  .cap { text-align: right; font-size: .72rem; color: var(--muted); margin-top: 6px; letter-spacing: .06em; text-transform: uppercase; }
+  .meta { text-align: right; font-size: .85rem; margin-top: 2px; }
+  .sig { position: relative; margin: 22px 0 0 auto; width: 180px; height: 70px; border-bottom: 1.5px solid var(--ink); display: grid; place-items: center; }
+  .sig::before { top: -6px; left: -8px; border-width: 1.5px 0 0 1.5px; }
+  .sig::after { display: none; }
+
+  .stamp {
+    position: absolute; left: -26px; top: 120px; transform: rotate(-12deg);
+    border: 2.5px solid var(--marigold); color: var(--marigold); border-radius: 6px;
+    padding: 6px 10px; text-align: center; font-weight: 800; letter-spacing: .12em; font-size: .8rem;
+    background: rgba(251, 248, 242, .85); mix-blend-mode: multiply;
+  }
+  .stamp small { display: block; font-weight: 600; letter-spacing: .04em; font-size: .68rem; }
+
+  .remarks { margin-top: 26px; border-top: 1px dashed var(--rule); padding-top: 14px; display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: start; }
+  .remarks .lbl { font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .remarks ul { margin: 6px 0 0; padding-left: 18px; font-size: .9rem; }
+  .remarks li { margin: 2px 0; }
+  .remarks li.warn { color: #8a5a00; }
+  .dl { background: var(--marigold); }
+
+  .decl { margin-top: 22px; font-size: .84rem; color: var(--muted); display: flex; gap: 10px; }
+  .decl i { width: 16px; height: 16px; border: 1.5px solid var(--muted); flex: none; margin-top: 2px; display: grid; place-items: center; font-style: normal; font-size: .7rem; color: var(--green); }
+
+  /* "prepared by" footer = built-by card */
+  .prepared { margin-top: 26px; display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+  .prepared .who { font-size: .85rem; color: var(--muted); }
+  .prepared .who .name { display: inline-block; min-width: 200px; border-bottom: 1.5px solid var(--ink); color: var(--ink); font-weight: 700; padding: 0 4px 2px; }
+  .ph { background: #fff1b8; }
+  .prepared a { color: var(--green); font-weight: 600; text-decoration: none; margin-left: 14px; font-size: .88rem; }
+  .label-mock { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 5; background: #1f2a24; color: #fff; font-size: .75rem; padding: 4px 12px; border-radius: 99px; }
+
+  @media (max-width: 720px) {
+    .sheet { padding: 26px 20px; }
+    .sheet::before { display: none; }
+    .grid { grid-template-columns: 1fr; gap: 22px; }
+    .photo, .sig { margin-left: 0; }
+    .cap, .meta { text-align: left; }
+    .stamp { left: 110px; top: 40px; }
+    .head { flex-direction: column; gap: 8px; }
+    .formno { text-align: left; }
+  }
+</style>
+</head>
+<body>
+<div class="label-mock">MOCKUP v3 — application-form style · not live</div>
+<div class="wrap">
+  <div class="sheet">
+    <div class="head">
+      <div class="title">
+        <small>Photo &amp; signature preparation</small>
+        <h1>Exam Upload Resizer</h1>
+      </div>
+      <div class="formno mono">FORM&nbsp;ER-01<b>SSC · UPSC · IBPS · PSC</b></div>
+    </div>
+    <p class="sub">Fill in the form, attach your photo or signature, and receive a file that meets the exam's pixel, KB and format rules. Files are destroyed within 24 hours.</p>
+
+    <div class="grid">
+      <div>
+        <div class="row">
+          <div class="lbl"><b>01</b>Examination</div>
+          <select class="line"><option>IBPS PO (Institute of Banking Personnel Selection)</option></select>
+        </div>
+        <div class="row">
+          <div class="lbl"><b>02</b>Document type</div>
+          <div class="boxes"><span class="box"><i>✓</i>Photograph</span><span class="box"><i></i>Signature</span></div>
+        </div>
+        <div class="row">
+          <div class="lbl"><b>03</b>Requirements</div>
+          <div class="rules mono"><span>200 × 230 px</span> · <span>20–50 KB</span> · <span>JPEG</span> · <em>unverified placeholder</em></div>
+        </div>
+        <div class="row">
+          <div class="lbl"><b>04</b>Attach file</div>
+          <div class="file">📎 <span><b>photo_aman.jpg</b> · 2.4 MB — drop a new file to replace</span></div>
+        </div>
+        <div class="btns"><button class="btn">Resize photo</button><button class="btn ghost">Adjust crop</button></div>
+      </div>
+
+      <div class="affix">
+        <div class="photo"><svg width="130" height="150" viewBox="0 0 90 100"><circle cx="45" cy="40" r="20" fill="#e0ac8c"/><path d="M10 100c4-28 66-28 70 0" fill="#1e6b52"/></svg></div>
+        <div class="cap">Photograph</div>
+        <div class="meta mono">200×230 · 34.2 KB</div>
+        <div class="stamp">ACCEPTED<small>within limits</small></div>
+        <div class="sig"><svg width="150" height="40" viewBox="0 0 150 40"><path d="M5 30 C25 5, 35 35, 55 15 S85 30, 100 12 S130 28, 145 18" stroke="#1f2a24" stroke-width="2" fill="none"/></svg></div>
+        <div class="cap">Signature of candidate</div>
+      </div>
+    </div>
+
+    <div class="remarks">
+      <div>
+        <div class="lbl">Remarks</div>
+        <ul>
+          <li>Face detected and centred, head fully in frame.</li>
+          <li class="warn">Rules are placeholders — check the official notification.</li>
+        </ul>
+      </div>
+      <button class="btn dl">⬇ Download</button>
+    </div>
+
+    <div class="decl"><i>✓</i>I will verify the size, dimensions and format against the official notification of my exam before uploading.</div>
+
+    <div class="prepared">
+      <div class="who">Prepared by <span class="name ph">Your Name</span><br/><span class="ph">Your one-line description</span></div>
+      <div><a href="#">GitHub ↗</a><a href="#">LinkedIn ↗</a></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
