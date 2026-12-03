@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.aws-sam/
+node_modules/
+frontend/dist/
+.tools/
+*_photo.jpg
+*_signature.jpg
+.DS_Store
+.env
+.claude/
+*.log
