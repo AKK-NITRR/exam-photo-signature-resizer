@@ -1,7 +1,8 @@
-# Exam Photo & Signature Resizer
+# Document Photo & Signature Resizer
 
-Upload a photo or signature, pick an Indian government exam (SSC, UPSC, IBPS, State PSC),
-and download a file that meets that exam's rules — exact pixels, KB range, JPEG. Photos
+Upload a photo or signature, pick a form — an Indian government exam (IBPS, SSC, UPSC),
+a passport or visa photo (Indian passport for a child, US visa, OCI) or an ID card (PAN,
+driving licence) — and download a file that meets its rules — exact pixels, KB range, JPEG. Photos
 are **face-aware**: Amazon Rekognition finds the face, the crop keeps the whole head with
 headroom, and quality checks (eyes open, no sunglasses, head pose, blur, lighting) are
 shown as warnings.
@@ -10,8 +11,8 @@ Built as a cloud-native, serverless AWS app with infrastructure as code (SAM), a
 containerised image-processing Lambda, least-privilege IAM, CI, and privacy by default
 (every user file is deleted within 24 hours).
 
-> ⚠️ **Exam rules in `data/exam_specs.json` are placeholders, not official figures.**
-> See [Exam rules](#exam-rules-you-must-verify).
+> Every rule in `data/exam_specs.json` is traced to an official source in
+> [`data/SOURCES.md`](data/SOURCES.md). Rules change; see [Rules and sources](#rules-and-sources).
 
 ## Architecture
 
@@ -72,7 +73,8 @@ backend/imaging/          pure-Python image logic (no AWS): specs, face checks, 
 backend/functions/api/    upload_url.py, status.py, exams.py (zip Lambdas)
 backend/functions/processor/  app.py + Dockerfile (container Lambda)
 backend/tests/            pytest suite (63 tests, generated sample images, fake AWS clients)
-data/exam_specs.json      PLACEHOLDER exam rules → seeded into DynamoDB
+data/exam_specs.json      service rules (exams, passport/visa, ID) → seeded into DynamoDB
+data/SOURCES.md           where each rule came from and when it was checked
 frontend/                 React + Vite app
 scripts/                  seed_exam_specs.py, process_local.py
 template.yaml             SAM / CloudFormation for everything
@@ -152,23 +154,35 @@ every push and PR. Deploys are manual (**Run workflow** with `deploy: true`) and
 `token.actions.githubusercontent.com` for your repo, then save its ARN as the repository
 variable `AWS_DEPLOY_ROLE_ARN`.
 
-## Exam rules you must verify
+## Rules and sources
 
-Every value in `data/exam_specs.json` is a **placeholder** (`"verified": false`). The UI
-shows an "Unverified placeholder" badge, and every result carries a warning until you change
-that. For each exam, open the latest official notification and check:
+Each service in `data/exam_specs.json` has a `category` (`exam`, `passport_visa`, `id`), a
+`verification` level and a `source`:
 
-| Exam | Photo: width × height px, min–max KB, format | Signature: width × height px, min–max KB, format | Also check |
+| Level | Meaning | UI |
+|---|---|---|
+| `official` | read in the official notice or guide | green "checked against the official notice" |
+| `official-summary` | official source seen only via a search summary (site blocked automated access) | amber "double-check", plus a warning on every result |
+| `placeholder` | not checked | amber "unverified placeholder", plus a warning |
+
+| Service | Photo | Signature | Level |
 |---|---|---|---|
-| SSC_CGL | 200×230, 20–50 KB, JPEG | 140×60, 10–20 KB, JPEG | cap/spectacles rules, date on photo, background |
-| UPSC_CSE | 350×350, 20–300 KB, JPEG | 350×350, 20–300 KB, JPEG | UPSC may require a different signature format; check the portal |
-| IBPS_PO | 200×230, 20–50 KB, JPEG | 140×60, 10–20 KB, JPEG | IBPS also asks for left thumb impression and a handwritten declaration (not supported yet) |
-| STATE_PSC_SAMPLE | 200×250, 20–100 KB, JPEG | 200×80, 10–50 KB, JPEG | copy and rename for your state |
+| IBPS PO 2026 | 200×230, 20–50 KB | 140×60, 10–20 KB | official |
+| SSC CGL 2026 | — (live photo in SSC form) | ≈6×2 cm → 472×157 @200 DPI, 10–20 KB | official |
+| UPSC CSE 2026 | 20–200 KB, face ≥75% (no px set; tool uses 413×531) | 3 signatures stacked, 350–500 px (450×450), 20–100 KB | official |
+| Indian passport, child <4 | 35×45 mm print → 413×531 @300 DPI | — | official |
+| US visa | 600×600, ≤240 KB | — | official-summary |
+| OCI | 600×600 (200–900 px), ≤200 KB | 600×200 (3:1), ≤200 KB | official-summary |
+| PAN (Protean) | 3.5×2.5 cm → 197×276 @200 DPI, ≤20 KB | 2×4.5 cm → 354×157, ≤10 KB | official |
+| Driving licence (Sarathi) | 420×525, 10–20 KB | 256×64, 10–20 KB | official-summary |
 
-After checking an exam, set `"verified": true`, then run
-`python scripts/seed_exam_specs.py` (or `./deploy.sh`). The face-framing values
-(`faceHeightRatio`, `faceCenterY`) and the Rekognition thresholds are engineering
-defaults, not official rules. Tune them if a portal rejects the framing.
+Where a source gives only cm/mm, the pixel size is our conversion and says so in the notes.
+`fileName` sets the download name when a portal requires one (UPSC `photo`/`signature`). Aadhaar is not offered: UIDAI only updates photos in person.
+
+To change rules, edit the JSON, update `data/SOURCES.md`, then run
+`python scripts/seed_exam_specs.py --prune` (or `./deploy.sh`); `--prune` deletes rows that are
+no longer in the file. The face-framing values (`faceHeightRatio`, `faceCenterY`) and the
+Rekognition thresholds are engineering defaults, not official rules.
 
 ## Cost notes
 

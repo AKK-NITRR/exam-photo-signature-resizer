@@ -90,7 +90,7 @@ def aws(monkeypatch):
 
 
 def create_job(**body):
-    payload = {"examId": "SSC_CGL", "docType": "photo", "contentType": "image/jpeg", **body}
+    payload = {"examId": "IBPS_PO", "docType": "photo", "contentType": "image/jpeg", **body}
     return upload_url.handler({"body": json.dumps(payload)}, None)
 
 
@@ -130,6 +130,13 @@ def test_upload_url_validation(aws, body, code):
     assert create_job(**body)["statusCode"] == code
 
 
+def test_upload_url_rejects_doc_type_service_does_not_accept(aws):
+    # SSC takes a live photo in its own form, so only a signature can be prepared.
+    res = create_job(examId="SSC_CGL", docType="photo")
+    assert res["statusCode"] == 400 and "does not accept a photo" in json.loads(res["body"])["error"]
+    assert create_job(examId="SSC_CGL", docType="signature")["statusCode"] == 201
+
+
 def test_upload_url_rejects_bad_json(aws):
     assert upload_url.handler({"body": "{oops"}, None)["statusCode"] == 400
 
@@ -143,7 +150,8 @@ def test_photo_job_end_to_end(aws):
     assert job["status"] == "DONE", job.get("error")
     out = Image.open(io.BytesIO(s3.objects[("out", job["result"]["outputKey"])]))
     assert out.size == (200, 230)
-    assert any("placeholder" in w for w in job["warnings"])
+    # IBPS rules were read in the official notice: no "unverified" warning.
+    assert not any("placeholder" in w or "summary" in w for w in job["warnings"])
     assert f"uploads/{job_id}/original" in s3.deleted  # original removed for privacy
 
     st = json.loads(status.handler({"pathParameters": {"jobId": job_id}}, None)["body"])
@@ -175,6 +183,31 @@ def test_signature_job_skips_rekognition(aws, signature_image, monkeypatch):
     assert (job["result"]["widthPx"], job["result"]["heightPx"]) == (140, 60)
 
 
+def test_required_file_name_is_used_for_download(aws):
+    img, _ = portrait()
+    job_id, job = run_processor(aws, to_bytes(img), examId="UPSC_CSE")
+    assert job["status"] == "DONE", job.get("error")
+    assert job["result"]["outputKey"] == f"results/{job_id}/photo.jpg"
+    st = json.loads(status.handler({"pathParameters": {"jobId": job_id}}, None)["body"])
+    assert st["result"]["downloadUrl"].endswith("/photo.jpg")
+
+
+def test_official_summary_rules_get_a_double_check_warning(aws):
+    img, _ = portrait()
+    _, job = run_processor(aws, to_bytes(img), examId="OCI")
+    assert job["status"] == "DONE", job.get("error")
+    assert (job["result"]["widthPx"], job["result"]["heightPx"]) == (600, 600)
+    assert any("summary of the official source" in w for w in job["warnings"])
+
+
+def test_upsc_triple_signature_fits_350_to_500_px(aws, signature_image):
+    _, job = run_processor(aws, to_bytes(signature_image), examId="UPSC_CSE", docType="signature")
+    r = job["result"]
+    assert job["status"] == "DONE", job.get("error")
+    assert 350 <= r["widthPx"] <= 500 and 350 <= r["heightPx"] <= 500
+    assert 20 * 1024 <= r["sizeBytes"] <= 100 * 1000
+
+
 def test_duplicate_event_is_ignored(aws):
     jobs, s3 = aws
     img, _ = portrait()
@@ -199,5 +232,15 @@ def test_status_validation(aws):
 def test_exams_lists_public_fields(aws):
     body = json.loads(exams.handler({}, None)["body"])
     ids = {e["examId"] for e in body["exams"]}
-    assert "SSC_CGL" in ids
-    assert "faceHeightRatio" not in body["exams"][0]["photo"]
+    assert {"SSC_CGL", "PAN", "OCI"} <= ids
+    by_id = {e["examId"]: e for e in body["exams"]}
+    assert by_id["SSC_CGL"]["photo"] is None and by_id["SSC_CGL"]["signature"]["width"] > 0
+    assert by_id["PAN"]["shortName"] == "PAN card"
+    assert by_id["PAN"]["category"] == "id" and by_id["OCI"]["category"] == "passport_visa"
+    assert by_id["UPSC_CSE"]["photo"]["fileName"] == "photo"
+    assert by_id["OCI"]["verification"] == "official-summary" and not by_id["OCI"]["verified"]
+    for e in body["exams"]:
+        for doc in (e["photo"], e["signature"]):
+            assert doc is None or "faceHeightRatio" not in doc
+    cats = [e["category"] for e in body["exams"]]
+    assert cats == sorted(cats)

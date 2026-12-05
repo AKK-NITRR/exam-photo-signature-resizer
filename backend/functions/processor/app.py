@@ -91,13 +91,17 @@ def process_job(job: dict, data: bytes) -> dict:
         face_warnings = check.errors + check.warnings
         result = process_photo(img, doc, face_box=check.face_box, manual_crop=crop)
 
-    out_key = f"results/{job['jobId']}/{exam.exam_id}_{job['docType']}.jpg"
+    name = doc.file_name or f"{exam.exam_id}_{job['docType']}"
+    out_key = f"results/{job['jobId']}/{name}.jpg"
     s3.put_object(Bucket=OUTPUT_BUCKET, Key=out_key, Body=result.data,
                   ContentType="image/jpeg", ServerSideEncryption="AES256")
     warnings = face_warnings + result.warnings
-    if not exam.verified:
-        warnings.append("These exam rules are unverified placeholders. Check the official "
+    if exam.verification == "placeholder":
+        warnings.append("These rules are unverified placeholders. Check the official "
                         "notification before uploading.")
+    elif exam.verification == "official-summary":
+        warnings.append("These rules come from a summary of the official source, not the "
+                        "document itself. Double-check them on the official site.")
     return {
         "warnings": warnings,
         "result": {"outputKey": out_key, "widthPx": result.width, "heightPx": result.height,

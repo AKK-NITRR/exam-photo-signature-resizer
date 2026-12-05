@@ -4,6 +4,7 @@
   python scripts/seed_exam_specs.py --dry-run                 # validate only, no AWS
   python scripts/seed_exam_specs.py --stack exam-resizer      # look up table from stack
   python scripts/seed_exam_specs.py --table exam-resizer-ExamSpecs
+  python scripts/seed_exam_specs.py --prune                    # also delete rows not in the file
 """
 from __future__ import annotations
 
@@ -33,16 +34,21 @@ def main() -> int:
     p.add_argument("--stack", default="exam-resizer")
     p.add_argument("--region")
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--prune", action="store_true",
+                   help="delete table rows whose examId is not in the file")
     args = p.parse_args()
 
     # parse_float=Decimal: DynamoDB stores numbers as Decimal, never float.
     exams = json.loads(args.file.read_text(), parse_float=Decimal)["exams"]
-    for raw in exams:
-        exam_spec_from_dict(raw)  # raises SpecError on bad data
-    unverified = [e["examId"] for e in exams if not e.get("verified")]
-    print(f"{len(exams)} exam specs valid.")
-    if unverified:
-        print("UNVERIFIED placeholders (check official notifications):", ", ".join(unverified))
+    specs = [exam_spec_from_dict(raw) for raw in exams]  # raises SpecError on bad data
+    ids = [s.exam_id for s in specs]
+    if len(set(ids)) != len(ids):
+        raise SystemExit("duplicate examId in file")
+    print(f"{len(specs)} specs valid.")
+    for level in ("official-summary", "placeholder"):
+        hit = [s.exam_id for s in specs if s.verification == level]
+        if hit:
+            print(f"  {level}: {', '.join(hit)}")
     if args.dry_run:
         return 0
 
@@ -53,6 +59,12 @@ def main() -> int:
         for raw in exams:
             batch.put_item(Item=raw)
     print(f"Wrote {len(exams)} items to {table_name}.")
+    if args.prune:
+        existing = [it["examId"] for it in table.scan(ProjectionExpression="examId")["Items"]]
+        stale = sorted(set(existing) - set(ids))
+        for exam_id in stale:
+            table.delete_item(Key={"examId": exam_id})
+        print(f"Pruned {len(stale)} stale rows: {', '.join(stale) or '-'}")
     return 0
 
 

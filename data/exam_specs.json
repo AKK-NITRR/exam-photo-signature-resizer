@@ -1,60 +1,330 @@
 {
-  "_notice": "ALL NUMBERS BELOW ARE PLACEHOLDERS, NOT OFFICIAL FIGURES. Rules change between notifications. Check every value against the latest official notification for the exam, then set \"verified\": true.",
+  "_notice": "Every rule below is traced to a source in data/SOURCES.md. 'verification' says how it was checked: official = read in the official notice/guide; official-summary = the official source's text seen only via a search summary; placeholder = unchecked. Where a source gives cm/mm but no pixels, pixels are our conversion (stated in the notes). Rules change between notifications: re-check before each cycle.",
   "exams": [
     {
-      "examId": "SSC_CGL",
-      "name": "SSC CGL (Staff Selection Commission)",
-      "verified": false,
-      "verifyAt": "Latest SSC CGL notification on the official SSC website",
+      "examId": "IBPS_PO",
+      "shortName": "IBPS PO",
+      "category": "exam",
+      "name": "IBPS PO 2026 (CRP PO/MT-XVI)",
+      "verification": "official",
+      "checkedOn": "2026-12-05",
+      "source": "https://ibpsreg.ibps.in/crppoxvijun26/ — 'How to Apply', guidelines for scanning and upload of documents",
+      "verifyAt": "IBPS PO notification, 'Guidelines for scanning and upload of documents'",
+      "notes": [
+        "IBPS also takes a live photo with your camera during registration."
+      ],
       "photo": {
-        "width": 200, "height": 230, "minKb": 20, "maxKb": 50, "format": "JPEG",
-        "background": [255, 255, 255], "faceHeightRatio": 0.5, "faceCenterY": 0.47
+        "width": 200,
+        "height": 230,
+        "minKb": 20,
+        "maxKb": 50,
+        "format": "JPEG",
+        "background": [
+          255,
+          255,
+          255
+        ],
+        "faceHeightRatio": 0.5,
+        "faceCenterY": 0.47,
+        "notes": [
+          "Light, preferably white background.",
+          "No caps, hats or dark glasses."
+        ]
       },
       "signature": {
-        "width": 140, "height": 60, "minKb": 10, "maxKb": 20, "format": "JPEG",
-        "background": [255, 255, 255]
+        "width": 140,
+        "height": 60,
+        "minKb": 10,
+        "maxKb": 20,
+        "format": "JPEG",
+        "background": [
+          255,
+          255,
+          255
+        ],
+        "notes": [
+          "Sign with a black ink pen on white paper.",
+          "Signatures in CAPITAL LETTERS are not accepted."
+        ]
+      }
+    },
+    {
+      "examId": "SSC_CGL",
+      "shortName": "SSC CGL",
+      "category": "exam",
+      "name": "SSC CGL 2026",
+      "verification": "official",
+      "checkedOn": "2026-12-05",
+      "source": "https://ssc.gov.in — CGL 2026 notice (uploaded 21-05-2026), paras 9.4–9.6",
+      "verifyAt": "SSC CGL notice on ssc.gov.in",
+      "notes": [
+        "No photo upload: the SSC form takes a live photo with your camera. Uploading an existing photo leads to rejection."
+      ],
+      "signature": {
+        "width": 472,
+        "height": 157,
+        "minKb": 10,
+        "maxKb": 20,
+        "format": "JPEG",
+        "dpi": 200,
+        "background": [
+          255,
+          255,
+          255
+        ],
+        "notes": [
+          "SSC asks for about 6.0 cm × 2.0 cm; 472 × 157 px is that size at 200 DPI (our conversion)."
+        ]
       }
     },
     {
       "examId": "UPSC_CSE",
-      "name": "UPSC Civil Services (Prelims)",
-      "verified": false,
-      "verifyAt": "Latest UPSC CSE notification / UPSC online application portal instructions",
+      "shortName": "UPSC CSE",
+      "category": "exam",
+      "name": "UPSC Civil Services 2026",
+      "verification": "official",
+      "checkedOn": "2026-12-06",
+      "source": "UPSC 'Instructions for uploading photo and signature' (upsconline.nic.in) and Notice 05/2026-CSE",
+      "verifyAt": "upsconline.nic.in › Instructions and FAQs › Photo & Signature",
+      "notes": [
+        "UPSC also takes a live photo during the form; it must match the uploaded photo."
+      ],
       "photo": {
-        "width": 350, "height": 350, "minKb": 20, "maxKb": 300, "format": "JPEG",
-        "background": [255, 255, 255], "faceHeightRatio": 0.5, "faceCenterY": 0.47
+        "width": 413,
+        "height": 531,
+        "minKb": 20,
+        "maxKb": 200,
+        "format": "JPEG",
+        "dpi": 300,
+        "background": [
+          255,
+          255,
+          255
+        ],
+        "faceHeightRatio": 0.62,
+        "faceCenterY": 0.47,
+        "minHeadroomRatio": 0.3,
+        "fileName": "photo",
+        "notes": [
+          "Face must cover at least 75% (3/4) of the photo; plain white background; both ears visible.",
+          "UPSC sets no pixel size; 413 × 531 px is a passport shape (35 × 45 mm at 300 DPI) chosen by this tool.",
+          "Save the file as 'photo' (the download is already named photo.jpg)."
+        ]
       },
       "signature": {
-        "width": 350, "height": 350, "minKb": 20, "maxKb": 300, "format": "JPEG",
-        "background": [255, 255, 255]
+        "width": 450,
+        "height": 450,
+        "minKb": 20,
+        "maxKb": 100,
+        "format": "JPEG",
+        "background": [
+          255,
+          255,
+          255
+        ],
+        "fileName": "signature",
+        "notes": [
+          "Sign three times, one below the other, in black ink on plain white paper, and scan all three in one image.",
+          "Image must be 350–500 px; this tool outputs 450 × 450 px.",
+          "Save the file as 'signature' (the download is already named signature.jpg)."
+        ]
       }
     },
     {
-      "examId": "IBPS_PO",
-      "name": "IBPS PO (Institute of Banking Personnel Selection)",
-      "verified": false,
-      "verifyAt": "Latest IBPS PO notification, 'Guidelines for scanning and upload of documents'",
+      "examId": "IN_PASSPORT_CHILD",
+      "shortName": "Passport (child)",
+      "category": "passport_visa",
+      "name": "Indian passport — child under 4 (printed photo)",
+      "verification": "official",
+      "checkedOn": "2026-12-06",
+      "source": "Passport Seva — 'Guidelines for capturing photographs for minors below 4 years of age'",
+      "verifyAt": "passportindia.gov.in photo guidelines",
+      "notes": [
+        "Adults are photographed at the Passport Seva Kendra, so only a child's printed photo is needed."
+      ],
       "photo": {
-        "width": 200, "height": 230, "minKb": 20, "maxKb": 50, "format": "JPEG",
-        "background": [255, 255, 255], "faceHeightRatio": 0.5, "faceCenterY": 0.47
-      },
-      "signature": {
-        "width": 140, "height": 60, "minKb": 10, "maxKb": 20, "format": "JPEG",
-        "background": [255, 255, 255]
+        "width": 413,
+        "height": 531,
+        "minKb": 0,
+        "maxKb": 1000,
+        "format": "JPEG",
+        "dpi": 300,
+        "background": [
+          255,
+          255,
+          255
+        ],
+        "faceHeightRatio": 0.6,
+        "faceCenterY": 0.48,
+        "minHeadroomRatio": 0.3,
+        "notes": [
+          "Print at 35 × 45 mm (the file is 300 DPI, so it prints at that size).",
+          "White background; face takes up 80–85% of the photo, full head from hair to chin.",
+          "File size is not prescribed for a printed photo."
+        ]
       }
     },
     {
-      "examId": "STATE_PSC_SAMPLE",
-      "name": "State PSC (sample — copy and edit for your state)",
-      "verified": false,
-      "verifyAt": "Your state Public Service Commission's notification",
+      "examId": "US_VISA",
+      "shortName": "US visa",
+      "category": "passport_visa",
+      "name": "US visa (digital photo)",
+      "verification": "official-summary",
+      "checkedOn": "2026-12-05",
+      "source": "travel.state.gov › Visas › Photo Requirements › Digital Image Requirements",
+      "verifyAt": "travel.state.gov digital image requirements",
+      "notes": [
+        "Acceptance is always at the discretion of the US embassy or consulate."
+      ],
       "photo": {
-        "width": 200, "height": 250, "minKb": 20, "maxKb": 100, "format": "JPEG",
-        "background": [255, 255, 255], "faceHeightRatio": 0.5, "faceCenterY": 0.47
+        "width": 600,
+        "height": 600,
+        "minKb": 0,
+        "maxKb": 240,
+        "format": "JPEG",
+        "background": [
+          255,
+          255,
+          255
+        ],
+        "faceHeightRatio": 0.5,
+        "faceCenterY": 0.47,
+        "notes": [
+          "Square, 600 × 600 to 1200 × 1200 px, colour, JPEG up to 240 KB."
+        ]
+      }
+    },
+    {
+      "examId": "OCI",
+      "shortName": "OCI card",
+      "category": "passport_visa",
+      "name": "OCI card",
+      "verification": "official-summary",
+      "checkedOn": "2026-12-06",
+      "source": "OCI photo specification (ociservices.gov.in, NIC 2010) and OCI Services FAQ",
+      "verifyAt": "ociservices.gov.in",
+      "photo": {
+        "width": 600,
+        "height": 600,
+        "minKb": 0,
+        "maxKb": 200,
+        "format": "JPEG",
+        "dpi": 300,
+        "background": [
+          255,
+          255,
+          255
+        ],
+        "faceHeightRatio": 0.45,
+        "faceCenterY": 0.47,
+        "notes": [
+          "Square, 200 × 200 to 900 × 900 px, up to 200 KB.",
+          "Prints at 2 × 2 inches (51 × 51 mm); head height 25–35 mm; plain light background."
+        ]
       },
       "signature": {
-        "width": 200, "height": 80, "minKb": 10, "maxKb": 50, "format": "JPEG",
-        "background": [255, 255, 255]
+        "width": 600,
+        "height": 200,
+        "minKb": 0,
+        "maxKb": 200,
+        "format": "JPEG",
+        "background": [
+          255,
+          255,
+          255
+        ],
+        "notes": [
+          "Width three times the height (3:1), up to 200 KB."
+        ]
+      }
+    },
+    {
+      "examId": "PAN",
+      "shortName": "PAN card",
+      "category": "id",
+      "name": "PAN card (Protean online application)",
+      "verification": "official",
+      "checkedOn": "2026-12-06",
+      "source": "https://tin.tin.proteantech.in/pan/InstructionDSC.html — scanning parameters table",
+      "verifyAt": "Protean (NSDL) PAN online application instructions",
+      "photo": {
+        "width": 197,
+        "height": 276,
+        "minKb": 0,
+        "maxKb": 20,
+        "format": "JPEG",
+        "dpi": 200,
+        "background": [
+          255,
+          255,
+          255
+        ],
+        "faceHeightRatio": 0.5,
+        "faceCenterY": 0.47,
+        "notes": [
+          "Colour, 200 DPI, 3.5 × 2.5 cm, up to 20 KB. 197 × 276 px is that size at 200 DPI."
+        ]
+      },
+      "signature": {
+        "width": 354,
+        "height": 157,
+        "minKb": 0,
+        "maxKb": 10,
+        "format": "JPEG",
+        "dpi": 200,
+        "background": [
+          255,
+          255,
+          255
+        ],
+        "notes": [
+          "200 DPI, 2 × 4.5 cm, up to 10 KB. 354 × 157 px is that size at 200 DPI."
+        ]
+      }
+    },
+    {
+      "examId": "DL_SARATHI",
+      "shortName": "Driving licence",
+      "category": "id",
+      "name": "Driving licence (Sarathi Parivahan)",
+      "verification": "official-summary",
+      "checkedOn": "2026-12-06",
+      "source": "Parivahan (sarathi.parivahan.gov.in) via search summary",
+      "verifyAt": "sarathi.parivahan.gov.in upload screen",
+      "notes": [
+        "Some states may differ; check the limit shown on the upload screen."
+      ],
+      "photo": {
+        "width": 420,
+        "height": 525,
+        "minKb": 10,
+        "maxKb": 20,
+        "format": "JPEG",
+        "background": [
+          255,
+          255,
+          255
+        ],
+        "faceHeightRatio": 0.5,
+        "faceCenterY": 0.47,
+        "notes": [
+          "420 × 525 px (35 × 45 mm), 10–20 KB."
+        ]
+      },
+      "signature": {
+        "width": 256,
+        "height": 64,
+        "minKb": 10,
+        "maxKb": 20,
+        "format": "JPEG",
+        "background": [
+          255,
+          255,
+          255
+        ],
+        "notes": [
+          "256 × 64 px, 10–20 KB."
+        ]
       }
     }
   ]

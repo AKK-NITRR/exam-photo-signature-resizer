@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Document Photo &amp; Signature Resizer — sample</title>
+<style>
+:root{--desk:#2a2624;--paper:#f6f1e7;--ink:#1e1a18;--muted:#5b524b;--rule:#b9ae9c;--red:#c2412d;--bar:#141110;--bar-muted:#a59a8e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--desk);color:var(--ink);font-family:"Iowan Old Style",Palatino,Georgia,serif;min-height:100vh;display:flex;flex-direction:column}
+.mono{font-family:ui-monospace,Menlo,monospace}
+main{flex:1;padding:40px 16px}
+.sheet{max-width:860px;margin:0 auto;background:var(--paper);padding:38px 48px 40px 64px;position:relative;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.sheet::before{content:"";position:absolute;left:22px;top:60px;width:14px;height:14px;border-radius:50%;background:var(--desk);box-shadow:0 180px 0 var(--desk),0 360px 0 var(--desk)}
+header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid var(--ink);padding-bottom:14px}
+h1{margin:0;font-size:30px;font-weight:600;letter-spacing:-.01em}
+.sub{margin:4px 0 0;color:var(--muted);font-size:15px}
+.formno{font-size:11px;text-align:right;color:var(--muted);letter-spacing:.08em}
+.formno b{display:block;color:var(--ink);margin-top:3px}
+.tabs{display:flex;gap:0;margin:22px 0 4px;border:1.5px solid var(--ink);width:max-content;max-width:100%;flex-wrap:wrap}
+.tab{font:inherit;font-size:14px;padding:10px 18px;background:transparent;border:0;border-right:1.5px solid var(--ink);cursor:pointer;color:var(--ink)}
+.tab:last-child{border-right:0}
+.tab.on{background:var(--ink);color:var(--paper)}
+.tab small{display:block;font-size:10px;opacity:.7;font-family:ui-monospace,Menlo,monospace;letter-spacing:.06em}
+.row{display:grid;grid-template-columns:44px 170px minmax(0,1fr);gap:14px;padding:18px 0;border-bottom:1px dashed var(--rule);align-items:start}
+.n{color:var(--red);font-size:13px;padding-top:3px}
+.lb{font-size:15px;color:var(--muted);padding-top:2px}
+select{font:inherit;font-size:15px;padding:8px 10px;border:1.5px solid var(--ink);background:transparent;min-width:260px}
+.boxes{display:flex;gap:10px;flex-wrap:wrap}
+.box{border:1.5px solid var(--ink);padding:8px 16px;font-size:14px;cursor:pointer}
+.box.on{background:var(--ink);color:var(--paper)}
+.req{font-size:15px;line-height:1.9}
+.ph{font-family:ui-monospace,Menlo,monospace;font-size:10px;color:#8a5a00;border:1px solid #c79a3a;padding:1px 6px;margin-left:8px;letter-spacing:.05em;vertical-align:2px}
+.file{display:block;border:1.5px dashed #8c8174;padding:26px;text-align:center;color:var(--muted);font-size:14px}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:24px;align-items:start}
+.slot{border:1.5px solid var(--ink);background:#fff;display:flex;align-items:center;justify-content:center;color:#a99f92;font-size:12px;position:relative;width:100%}
+.slot .dims{position:absolute;bottom:-20px;left:0;right:0;text-align:center;font-size:10px;color:var(--muted)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.btn{font:inherit;font-size:15px;padding:11px 20px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--ink);color:var(--paper)}
+.btn .new{font-family:ui-monospace,Menlo,monospace;font-size:9px;background:var(--red);color:#fff;padding:1px 5px;margin-left:6px;vertical-align:2px}
+.decl{margin-top:22px;font-size:12px;color:var(--muted);font-style:italic}
+.sitebar{background:var(--bar);color:#eee6da;padding:16px}
+.sitebar .in{max-width:860px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.av{width:38px;height:38px;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600}
+.who b{display:block;font-size:14px}.who span{font-size:12px;color:var(--bar-muted)}
+.sitebar nav{margin-left:auto;display:flex;gap:16px;align-items:center;font-size:13px}
+.sitebar a{color:#eee6da}
+.banner{max-width:860px;margin:0 auto 14px;background:#c79a3a;color:#2a1c00;font:12px ui-monospace,Menlo,monospace;padding:6px 12px;letter-spacing:.04em}
+@media (max-width:720px){.sheet{padding:26px 18px 28px 36px}.row{grid-template-columns:30px minmax(0,1fr)}.row .lb{grid-column:2}.row>div{grid-column:2}.work{grid-template-columns:1fr}select{min-width:0;width:100%}h1{font-size:23px}}
+</style>
+</head>
+<body>
+<main>
+<div class="banner">DESIGN SAMPLE — not live. All sizes and KB values below are unverified placeholders.</div>
+<div class="sheet">
+<header>
+<div>
+<h1>Document Photo &amp; Signature Resizer</h1>
+<p class="sub">Resize photos and signatures to official pixel and KB limits.</p>
+</div>
+<div class="formno mono">FREE&nbsp;TOOL<b>EXAMS · PASSPORT · IDs</b></div>
+</header>
+
+<div class="tabs" role="tablist">
+<button class="tab" data-t="ex">Exams<small>SSC · UPSC · IBPS · PSC</small></button>
+<button class="tab on" data-t="pp">Passport &amp; visa<small>PASSPORT · US VISA · OCI</small></button>
+<button class="tab" data-t="id">ID cards &amp; others<small>PAN · AADHAAR · DL</small></button>
+</div>
+
+<div class="row"><span class="n mono">01</span><span class="lb" id="svcLabel">Service</span>
+<div><select id="svc"></select></div></div>
+
+<div class="row"><span class="n mono">02</span><span class="lb">Document type</span>
+<div class="boxes" id="types"></div></div>
+
+<div class="row"><span class="n mono">03</span><span class="lb">Requirements</span>
+<div class="req" id="req"></div></div>
+
+<div class="row"><span class="n mono">04</span><span class="lb">Attach file</span>
+<div class="work">
+<label class="file">Drop a JPEG or PNG here, or <u>browse</u><br><span class="mono" style="font-size:11px">max 10 MB</span></label>
+<div><div class="slot" id="slot">preview<span class="dims mono" id="dims"></span></div></div>
+</div></div>
+
+<div class="actions" id="actions"></div>
+<p class="decl">Your file is processed and deleted automatically. Always check the final image against the official notification.</p>
+</div>
+</main>
+<footer class="sitebar"><div class="in">
+<div class="av">AK</div>
+<div class="who"><b>Built by Aman Kumar Khare</b><span>M.Tech (IT) · NIT Raipur</span></div>
+<nav><span>✉ akkhare003.mtech2025@it.nitrr.ac.in ⧉</span><a href="#">GitHub ↗</a></nav>
+</div></footer>
+
+<script>
+const P='<span class="ph">PLACEHOLDER</span>';
+const D={
+ ex:{label:"Examination",svc:["SSC CGL","UPSC CSE","IBPS PO","State PSC"],types:["Photo","Signature"],ratio:"200/230",dims:"200 × 230 px",
+   req:`Size: 200 × 230 px ${P}<br>File size: 20–50 KB ${P}<br>Background: light, plain`,extra:false},
+ pp:{label:"Service",svc:["Indian passport","US visa","OCI card"],types:["Photo","Signature"],ratio:"35/45",dims:"35 × 45 mm · 413 × 531 px",
+   req:`Size: 35 × 45 mm (413 × 531 px at 300 DPI) ${P}<br>Face fills 70–80% of photo height ${P}<br>Background: plain white ${P}<br>File size: 20–100 KB ${P}`,extra:true},
+ id:{label:"Document",svc:["PAN card","Aadhaar update","Driving licence","Voter ID"],types:["Photo","Signature"],ratio:"25/35",dims:"25 × 35 mm · 295 × 413 px",
+   req:`Size: 25 × 35 mm ${P}<br>File size: 10–50 KB ${P}<br>Background: plain white ${P}`,extra:true}
+};
+function show(t){
+ const d=D[t];
+ document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ document.getElementById('svcLabel').textContent=d.label;
+ document.getElementById('svc').innerHTML=d.svc.map(s=>`<option>${s}</option>`).join('');
+ document.getElementById('types').innerHTML=d.types.map((s,i)=>`<span class="box${i?'':' on'}">${s}</span>`).join('');
+ document.getElementById('req').innerHTML=d.req;
+ document.getElementById('slot').style.aspectRatio=d.ratio;
+ document.getElementById('dims').textContent=d.dims;
+ document.getElementById('actions').innerHTML='<button class="btn primary">Resize photo</button><button class="btn">Adjust crop</button>'+
+  (d.extra?'<button class="btn">Remove background<span class="new">NEW</span></button><button class="btn">Print sheet 4×6<span class="new">NEW</span></button>':'');
+}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>show(b.dataset.t));
+document.getElementById('types').onclick=e=>{if(e.target.classList.contains('box')){document.querySelectorAll('.box').forEach(x=>x.classList.remove('on'));e.target.classList.add('on')}};
+show('pp');
+</script>
+</body>
+</html>

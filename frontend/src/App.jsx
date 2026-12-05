@@ -5,6 +5,16 @@ import { createJob, getExams, loadConfig, uploadToS3, waitForJob } from "./api.j
 const MAX_BYTES = 10 * 1024 * 1024;
 const DOC_TYPES = ["photo", "signature"];
 const DOC_LABEL = { photo: "Photograph", signature: "Signature" };
+const CATEGORIES = [
+  { id: "exam", label: "Exams", sub: "IBPS · SSC · UPSC", field: "Examination" },
+  { id: "passport_visa", label: "Passport & visa", sub: "PASSPORT · US VISA · OCI", field: "Service" },
+  { id: "id", label: "ID cards", sub: "PAN · DRIVING LICENCE", field: "Document" },
+];
+const VERIFY_TEXT = {
+  official: "checked against the official notice",
+  "official-summary": "from an official source summary · double-check",
+  placeholder: "unverified placeholder",
+};
 const STATUS_TEXT = {
   UPLOADING: "Uploading…",
   AWAITING_UPLOAD: "Waiting for upload…",
@@ -18,12 +28,17 @@ function inRange(r) {
   return r.sizeBytes >= Number(r.minKb) * 1024 && r.sizeBytes <= Number(r.maxKb) * 1000;
 }
 
+function kbText(spec) {
+  return Number(spec.minKb) > 0 ? `${spec.minKb}–${spec.maxKb} KB` : `up to ${spec.maxKb} KB`;
+}
+
 function formatSize(bytes) {
   return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`;
 }
 
 export default function App() {
   const [exams, setExams] = useState([]);
+  const [category, setCategory] = useState("exam");
   const [examId, setExamId] = useState("");
   const [docType, setDocType] = useState("photo");
   const [files, setFiles] = useState({}); // { photo: File, signature: File }
@@ -39,7 +54,8 @@ export default function App() {
       .then(getExams)
       .then((list) => {
         setExams(list);
-        if (list.length) setExamId(list[0].examId);
+        const first = list.find((e) => e.category === "exam") || list[0];
+        if (first) { setCategory(first.category || "exam"); setExamId(first.examId); }
       })
       .catch((e) => setError(e.message));
   }, []);
@@ -59,6 +75,27 @@ export default function App() {
 
   const exam = exams.find((e) => e.examId === examId);
   const spec = exam?.[docType];
+  const services = exams.filter((e) => (e.category || "exam") === category);
+  const docTypes = exam ? DOC_TYPES.filter((t) => exam[t]) : DOC_TYPES;
+  const cat = CATEGORIES.find((c) => c.id === category) || CATEGORIES[0];
+
+  // Keep the selected document type valid for the selected service (SSC: signature only).
+  useEffect(() => {
+    if (exam && !exam[docType]) setDocType(DOC_TYPES.find((t) => exam[t]));
+  }, [exam, docType]);
+
+  function selectService(id) {
+    setExamId(id);
+    setJobs({}); // keep the chosen files: the same photo is often resized for several forms
+    setError("");
+    setAdjusting(false);
+  }
+
+  function selectCategory(id) {
+    setCategory(id);
+    const first = exams.find((e) => (e.category || "exam") === id);
+    selectService(first ? first.examId : "");
+  }
 
   function setJob(value) {
     setJobs((j) => ({ ...j, [docType]: value }));
@@ -112,30 +149,47 @@ export default function App() {
             <header className="head">
               <div className="title">
                 <small>Photo &amp; signature preparation</small>
-                <h1>Exam Upload Resizer</h1>
+                <h1>Document Photo &amp; Signature Resizer</h1>
               </div>
-              <div className="formno mono">FREE&nbsp;TOOL<b>SSC · UPSC · IBPS · PSC</b></div>
+              <div className="formno mono">FREE&nbsp;TOOL<b>EXAMS · PASSPORT · IDs</b></div>
             </header>
             <p className="sub">
-              Fill in the form, attach your photo or signature, and get a file that meets the exam&apos;s
-              pixel, KB and format rules. Files are deleted within 24 hours.
+              Pick a form, attach your photo or signature, and get a file that meets its pixel, KB and
+              format rules. Files are deleted within 24 hours.
             </p>
+
+            <div className="tabs" role="tablist" aria-label="Category">
+              {CATEGORIES.map((c) => (
+                <button key={c.id} type="button" role="tab" aria-selected={category === c.id}
+                  className="tab" disabled={busy} onClick={() => selectCategory(c.id)}>
+                  {c.label}<small className="mono">{c.sub}</small>
+                </button>
+              ))}
+            </div>
 
             <div className="grid">
               <div>
                 <div className="row">
-                  <label className="lbl" htmlFor="exam"><b>01</b>Examination</label>
-                  <select id="exam" className="line" value={examId} disabled={busy || !exams.length}
-                    onChange={(e) => { setExamId(e.target.value); setJobs({}); setError(""); }}>
-                    {!exams.length && <option>Loading exams…</option>}
-                    {exams.map((e) => <option key={e.examId} value={e.examId}>{e.name}</option>)}
-                  </select>
+                  <div className="lbl" id="svc-lbl"><b>01</b>{cat.field}</div>
+                  {/* Pills, not a <select>: macOS draws native pop-ups as see-through glass. */}
+                  {!exams.length && <span className="rules">Loading…</span>}
+                  {services.length > 0 && (
+                    <div className="pills" role="radiogroup" aria-labelledby="svc-lbl">
+                      {services.map((e) => (
+                        <button key={e.examId} type="button" role="radio" aria-checked={examId === e.examId}
+                          className="pill" title={e.name} disabled={busy} onClick={() => selectService(e.examId)}>
+                          {e.shortName || e.name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {exam && <div className="fullname">{exam.name}</div>}
                 </div>
 
                 <div className="row">
                   <div className="lbl" id="doc-lbl"><b>02</b>Document type</div>
                   <div className="boxes" role="radiogroup" aria-labelledby="doc-lbl">
-                    {DOC_TYPES.map((t) => (
+                    {docTypes.map((t) => (
                       <button key={t} type="button" role="radio" aria-checked={docType === t}
                         className="box" disabled={busy}
                         onClick={() => { setDocType(t); setError(""); setAdjusting(false); }}>
@@ -150,12 +204,22 @@ export default function App() {
                   <div className="rules mono">
                     {spec ? (
                       <>
-                        <span>{spec.width} × {spec.height} px</span> · <span>{spec.minKb}–{spec.maxKb} KB</span>
+                        <span>{spec.width} × {spec.height} px</span> · <span>{kbText(spec)}</span>
                         {" · "}<span>{spec.format}</span>
-                        {!exam.verified && <em title={exam.verifyAt}> · unverified placeholder</em>}
+                        {spec.dpi ? <> · <span>{spec.dpi} DPI</span></> : null}
+                        {spec.fileName ? <> · file <span>{spec.fileName}.jpg</span></> : null}
+                        <em className={`verify ${exam.verification || "placeholder"}`} title={exam.source || exam.verifyAt}>
+                          {VERIFY_TEXT[exam.verification || (exam.verified ? "official" : "placeholder")]}
+                          {exam.checkedOn ? ` (${exam.checkedOn})` : ""}
+                        </em>
                       </>
                     ) : "—"}
                   </div>
+                  {exam && (exam.notes?.length > 0 || spec?.notes?.length > 0) && (
+                    <ul className="notes">
+                      {[...(exam.notes || []), ...(spec?.notes || [])].map((n) => <li key={n}>{n}</li>)}
+                    </ul>
+                  )}
                 </div>
 
                 <div className="row">
@@ -192,7 +256,7 @@ export default function App() {
               </div>
 
               <div className="affix">
-                {DOC_TYPES.map((t) => (
+                {docTypes.map((t) => (
                   <Slot key={t} type={t} job={jobs[t]} spec={exam?.[t]} active={docType === t} />
                 ))}
               </div>
@@ -222,7 +286,7 @@ export default function App() {
 
             <p className="decl">
               <i aria-hidden="true">✓</i>
-              Always verify the size, dimensions and format against the official notification of your exam
+              Always verify the size, dimensions and format against the official notification or guide
               before uploading. Rules change between notifications and the values here may be out of date.
             </p>
           </div>

@@ -60,8 +60,13 @@ def handler(event, context):
     except ValueError as exc:
         return error(400, str(exc))
 
-    if "Item" not in specs_table.get_item(Key={"examId": exam_id}, ProjectionExpression="examId"):
+    spec = specs_table.get_item(Key={"examId": exam_id},
+                                ProjectionExpression="examId, #n, photo, signature",
+                                ExpressionAttributeNames={"#n": "name"}).get("Item")
+    if not spec:
         return error(404, f"Unknown exam {exam_id}")
+    if not spec.get(doc_type):
+        return error(400, f"{spec.get('name', exam_id)} does not accept a {doc_type} upload")
 
     job_id = uuid.uuid4().hex
     key = f"uploads/{job_id}/original"

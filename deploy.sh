@@ -57,7 +57,7 @@ if ! $FRONTEND_ONLY; then
 
   refresh_creds  # the image push can outlast short-lived credentials
   echo "▶ Seeding ExamSpecs"
-  python3 scripts/seed_exam_specs.py --stack "$STACK" --region "$REGION"
+  python3 scripts/seed_exam_specs.py --stack "$STACK" --region "$REGION" --prune
 fi
 
 API_URL="$(output ApiUrl)"

@@ -41,6 +41,18 @@ Legend: `[x]` done · `[ ]` to do · `[!]` needs you (the owner)
 - [x] GitHub Actions: tests + lint + frontend build; manual deploy job via OIDC
 - [x] README: Mermaid architecture, setup, cost notes, resume bullets
 
+## Phase 5 — More documents: passport, visa, ID cards
+Goal: one site, three tabs (Exams · Passport & visa · ID cards), every rule traced to an
+official source. Research log with sources: `data/SOURCES.md`. Sample: `design/mockup-multi-category.html`.
+- [x] Research official rules (IBPS, SSC, UPSC, MPSC, PAN, Aadhaar, passport, US visa, OCI, DL)
+- [x] Dropped: Aadhaar (photo cannot be uploaded online), Schengen (varies by country; user decision)
+- [x] Spec model: `category`, optional photo/signature, `verification` level, source, notes, file name
+- [x] Correct exam values (SSC signature only; UPSC 20–200 KB photo, triple signature; MPSC replaces sample)
+- [x] Add PAN, driving licence, Indian passport (child, printed), US visa, OCI
+- [x] Frontend: category tabs, per-service notes, only offer document types a service accepts
+- [x] Tests + local preview against the live API
+- [x] Deploy (approved 2026-12-06)
+
 ## Things only you can do
 - [x] AWS account + `aws configure` (IAM user works only in the project Region, Sydney)
 - [!] Verify every exam value in `data/exam_specs.json` against the official
@@ -64,3 +76,19 @@ Legend: `[x]` done · `[ ]` to do · `[!]` needs you (the owner)
   then hidden JPEG comment bytes pad the file into the window (pixels unchanged). Signature
   crop warning no longer says "photo". 70 tests. Redeployed; smoke test: signature 11.0 KB (10–20).
   Header label changed from "FORM ER-01" to "FREE TOOL".
+- 2026-12-06: Phase 5 started. Pendrive image now lives at AK_PD/amank/ExamResizer.sparsebundle
+  (mount: `hdiutil attach /Volumes/AK_PD/amank/ExamResizer.sparsebundle`).
+- 2026-12-06: Phase 5 built locally: spec model (category, optional docs, verification level,
+  source, notes, fileName), 9 services with sourced rules, `seed --prune` (removes STATE_PSC_SAMPLE),
+  category tabs in the UI. 94 tests (incl. every service meets its px/KB rules). Previewed with a
+  local /exams stub. Not deployed yet.
+- 2026-12-06: Phase 5 deployed. 9 services live, STATE_PSC_SAMPLE pruned, CloudFront invalidated.
+  Smoke test passed; live signature jobs in range for SSC (472×157, 18.8 KB), UPSC (450×450, 28.2 KB),
+  MPSC (sign.jpg, 12.3 KB), PAN (9.3 KB ≤10), DL (11.0 KB), OCI (600×200). Photos still need a real face test.
+- 2026-12-06: Row 01 service picker changed from a native <select> (macOS draws it as a see-through,
+  offset glass menu) to compact pills with the full name underneath; `shortName` added to each
+  service. Deployed; live /exams returns short names, site serves the pills build.
+- 2026-12-06: MPSC removed at user request (MPPSC considered as a replacement but dropped: its official
+  template wants one combined photo+signature sheet, and its KB limit was only seen in a search summary).
+  Now 8 services. Pills kept on one line (no wrap, sideways scroll if ever too wide). 92 tests pass.
+  Local preview checked on desktop and mobile. Deployed: MPSC row pruned, live /exams returns 8 services, site serves the new build.
